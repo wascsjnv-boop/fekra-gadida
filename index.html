@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فكرة جديدة - ورشة ألومنتال</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                        },
+                        amber: {
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            .print-only { display: block !important; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Navbar -->
+    <header class="bg-navy-900 text-white shadow-lg no-print">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 text-navy-900 flex items-center justify-center text-xl font-black shadow">
+                    <i class="fa-solid fa-industry"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold leading-tight">فكرة جديدة</h1>
+                    <p class="text-xs text-slate-400">ورشة ألومنتال — نظام الحضور والانصراف</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Cloud Sync Indicator -->
+                <div id="sync-status" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300">
+                    <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="sync-text">جاري الاتصال بالسحابة...</span>
+                </div>
+                <button id="btn-nav-admin" onclick="openAdminModal()" class="px-3 sm:px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-sm font-semibold transition flex items-center gap-2">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span class="hidden sm:inline">لوحة المدير</span>
+                </button>
+                <button id="btn-logout" onclick="logout()" class="hidden px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition flex items-center gap-2">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hidden sm:inline">خروج</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- 1. AUTH VIEW (Login / Register) -->
+        <section id="view-auth" class="max-w-md mx-auto fade-in">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                <!-- Tabs -->
+                <div class="grid grid-cols-2 bg-slate-50 border-b border-slate-200">
+                    <button id="tab-login" onclick="switchAuthTab('login')" class="py-4 font-bold text-sm sm:text-base transition border-b-2 border-amber-500 text-navy-900 bg-white">
+                        <i class="fa-solid fa-right-to-bracket ml-1"></i> تسجيل الدخول
+                    </button>
+                    <button id="tab-register" onclick="switchAuthTab('register')" class="py-4 font-bold text-sm sm:text-base transition border-b-2 border-transparent text-slate-500 hover:text-navy-900">
+                        <i class="fa-solid fa-user-plus ml-1"></i> حساب جديد
+                    </button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="form-login" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">اختر اسمك</label>
+                        <select id="login-worker-select" required class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition font-semibold">
+                            <option value="">-- اختر اسمك من القائمة --</option>
+                        </select>
+                        <p id="empty-workers-hint" class="hidden text-xs text-amber-600 mt-1.5 font-semibold">لا يوجد عمال مسجلين بعد، افتح حساب جديد من التبويب المجاور.</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">الرقم السري</label>
+                        <input id="login-password" type="password" required placeholder="أدخل الرقم السري الخاص بك" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-base shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-unlock-keyhole"></i>
+                        دخول إلى صفحتي
+                    </button>
+                </form>
+
+                <!-- Register Form -->
+                <form id="form-register" onsubmit="handleRegister(event)" class="hidden p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">الاسم بالكامل</label>
+                        <input id="reg-name" type="text" required placeholder="مثال: أحمد محمد" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1.5">الرقم السري الخاص بك</label>
+                        <input id="reg-password" type="password" required placeholder="اختر رقم سري سهل تتذكره" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none transition">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">اليومية (ج.م)</label>
+                            <input id="reg-wage" type="number" min="1" step="1" value="300" required class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">ساعات اليومية</label>
+                            <input id="reg-hours" type="number" min="1" max="24" step="0.5" value="8" required class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none transition">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-900 font-extrabold text-base shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-user-check"></i>
+                        إنشاء حساب وحفظه أونلاين
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 2. WORKER DASHBOARD VIEW -->
+        <section id="view-dashboard" class="hidden space-y-6 fade-in">
+            <!-- Print Header -->
+            <div class="print-only border-b-2 border-navy-900 pb-4 mb-4">
+                <h2 class="text-2xl font-black text-navy-900">تقرير حضور وانصراف — ورشة فكرة جديدة للألومنتال</h2>
+                <p class="text-sm text-slate-600 mt-1">
+                    العامل: <strong id="print-worker-name">-</strong> |
+                    الشهر: <strong id="print-month-label">-</strong> |
+                    اليومية: <strong id="print-wage">-</strong> ج.م |
+                    ساعات اليومية الأساسية: <strong id="print-std-hours">-</strong> س
+                </p>
+            </div>
+
+            <!-- Hero Status Card & Live Clock -->
+            <div class="bg-navy-900 text-white rounded-2xl p-6 shadow-xl relative overflow-hidden no-print">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                        <div id="status-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-2 bg-slate-700 text-slate-300 border border-slate-600">
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> غير مسجل حضور الآن
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-black">أهلاً يا <span id="dash-worker-name" class="text-amber-400">-</span></h2>
+                        <p id="live-date" class="text-slate-400 text-sm mt-1">-</p>
+                    </div>
+                    <div class="text-right md:text-left bg-slate-800/80 border border-slate-700 rounded-2xl px-6 py-4">
+                        <p class="text-xs text-slate-400 font-semibold mb-1">الساعة الآن</p>
+                        <div id="live-clock" class="text-3xl sm:text-4xl font-black tracking-wider text-amber-400 font-mono">00:00:00</div>
+                    </div>
+                </div>
+
+                <!-- Check-in / Check-out Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                    <button id="btn-checkin" onclick="handleCheckIn()" class="py-4 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-lg shadow-lg transition flex flex-col items-center justify-center gap-1">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-play"></i> تسجيل حضور الآن</span>
+                        <span id="checkin-hint" class="text-xs font-normal text-emerald-100">اضغط أول ما توصل الورشة</span>
+                    </button>
+                    <button id="btn-checkout" onclick="handleCheckOut()" disabled class="py-4 px-6 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-lg shadow-lg transition flex flex-col items-center justify-center gap-1">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-stop"></i> تسجيل انصراف الآن</span>
+                        <span id="checkout-hint" class="text-xs font-normal text-rose-100">سجل حضور الأول عشان تقدر تنصرف</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl shadow-sm border border-slate-200 no-print">
+                <div class="flex items-center gap-2">
+                    <label for="month-filter" class="text-sm font-bold text-slate-700">تقرير شهر:</label>
+                    <input id="month-filter" type="month" onchange="renderDashboard()" class="p-2 rounded-lg border border-slate-300 text-sm font-bold bg-slate-50 focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openManualEntryModal()" class="px-3 py-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> إضافة يوم يدوياً
+                    </button>
+                    <button onclick="openSettingsModal()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-gear"></i> تعديل اليومية
+                    </button>
+                    <button onclick="printReport()" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-navy-900 text-sm font-bold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-print"></i> طباعة التقرير
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <p class="text-xs font-bold text-slate-500 mb-1">إجمالي الساعات</p>
+                    <p class="text-2xl sm:text-3xl font-black text-blue-700"><span id="sum-hours">0</span> <span class="text-sm font-bold text-slate-400">س</span></p>
+                    <p class="text-xs text-slate-400 mt-1">خلال الشهر المختار</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <p class="text-xs font-bold text-slate-500 mb-1">الأيام المكافئة</p>
+                    <p class="text-2xl sm:text-3xl font-black text-amber-600"><span id="sum-days">0</span> <span class="text-sm font-bold text-slate-400">يوم</span></p>
+                    <p id="sum-days-sub" class="text-xs text-slate-400 mt-1">محسوبة على 8 س/يوم</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <p class="text-xs font-bold text-slate-500 mb-1">إجمالي المستحقات</p>
+                    <p class="text-2xl sm:text-3xl font-black text-emerald-700"><span id="sum-salary">0</span> <span class="text-sm font-bold text-slate-400">ج.م</span></p>
+                    <p id="sum-wage-sub" class="text-xs text-slate-400 mt-1">اليومية: 0 ج.م</p>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <p class="text-xs font-bold text-slate-500 mb-1">عدد سجلات الحضور</p>
+                    <p class="text-2xl sm:text-3xl font-black text-navy-900"><span id="sum-records">0</span> <span class="text-sm font-bold text-slate-400">سجل</span></p>
+                    <p class="text-xs text-slate-400 mt-1">أيام عمل مسجلة</p>
+                </div>
+            </div>
+
+            <!-- Attendance History Table -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="font-extrabold text-navy-900 text-base sm:text-lg flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-amber-500"></i> سجل الحضور والانصراف
+                    </h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="p-3 sm:p-4">التاريخ</th>
+                                <th class="p-3 sm:p-4">دخول</th>
+                                <th class="p-3 sm:p-4">انصراف</th>
+                                <th class="p-3 sm:p-4">الساعات</th>
+                                <th class="p-3 sm:p-4">مكافئ اليوم</th>
+                                <th class="p-3 sm:p-4">المبلغ</th>
+                                <th class="p-3 sm:p-4 text-center no-print">حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-tbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+                <div id="empty-logs-msg" class="hidden p-10 text-center text-slate-400">
+                    <i class="fa-regular fa-folder-open text-4xl mb-2"></i>
+                    <p class="font-bold">لا توجد سجلات حضور لهذا الشهر بعد.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. ADMIN PANEL VIEW -->
+        <section id="view-admin" class="hidden space-y-6 fade-in">
+            <div class="bg-navy-900 text-white rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">صلاحية الإدارة</span>
+                    <h2 class="text-2xl font-black mt-1">ملخص رواتب وساعات جميع العمال</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <input id="admin-month-filter" type="month" onchange="renderAdminDashboard()" class="p-2.5 rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold outline-none">
+                    <button onclick="closeAdminView()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-900 font-bold text-sm transition">
+                        العودة
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-200"><h3 class="font-extrabold text-navy-900"><i class="fa-solid fa-bell text-amber-500"></i> حركة الحضور والانصراف اليوم <span class="text-xs font-normal text-slate-500">(خاصة بالمدير)</span></h3></div>
+                <div id="admin-feed" class="divide-y divide-slate-100 text-sm"></div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <h3 class="font-extrabold text-navy-900 mb-3"><i class="fa-solid fa-key text-amber-500"></i> تغيير الرقم السري للمدير</h3>
+                <form onsubmit="changeAdminPin(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                    <input id="pin-old" type="password" required placeholder="الرقم الحالي" class="p-3 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-amber-500">
+                    <input id="pin-new" type="password" required minlength="4" placeholder="الرقم الجديد" class="p-3 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-amber-500">
+                    <input id="pin-new2" type="password" required placeholder="تأكيد الرقم الجديد" class="p-3 rounded-xl border border-slate-300 outline-none focus:ring-2 focus:ring-amber-500">
+                    <button class="py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold">حفظ</button>
+                </form>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-bold text-emerald-800">إجمالي الرواتب المستحقة لجميع العمال (الشهر المختار)</p>
+                </div>
+                <div class="text-2xl sm:text-3xl font-black text-emerald-700">
+                    <span id="admin-total-payroll">0</span> <span class="text-sm font-bold">ج.م</span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                            <tr>
+                                <th class="p-4">اسم العامل</th>
+                                <th class="p-4">الحالة الآن</th>
+                                <th class="p-4">اليومية</th>
+                                <th class="p-4">ساعات اليوم</th>
+                                <th class="p-4">إجمالي الساعات</th>
+                                <th class="p-4">الأيام المكافئة</th>
+                                <th class="p-4">المستحق الشهري</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-tbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
+        © ورشة فكرة جديدة للألومنتال — نظام إدارة الحضور والانصراف السحابي
+    </footer>
+
+    <!-- MODALS -->
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in">
+            <h3 class="text-lg font-black text-navy-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-gear text-amber-500"></i> تعديل اليومية وساعات العمل
+            </h3>
+            <form onsubmit="saveWorkerSettings(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">اليومية الجديدة (ج.م)</label>
+                    <input id="set-wage" type="number" min="1" step="1" required class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">عدد ساعات اليومية الأساسية</label>
+                    <input id="set-hours" type="number" min="1" max="24" step="0.5" required class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-900 font-bold">حفظ التغييرات</button>
+                    <button type="button" onclick="closeModal('modal-settings')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Manual Entry Modal -->
+    <div id="modal-manual" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in">
+            <h3 class="text-lg font-black text-navy-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-calendar-plus text-blue-600"></i> إضافة سجل حضور يدوياً
+            </h3>
+            <form onsubmit="saveManualEntry(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">التاريخ</label>
+                    <input id="man-date" type="date" required class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">وقت الدخول</label>
+                        <input id="man-in" type="time" value="09:00" required class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">وقت الانصراف</label>
+                        <input id="man-out" type="time" value="17:00" required class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none">
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">إضافة السجل</button>
+                    <button type="button" onclick="closeModal('modal-manual')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin PIN Modal -->
+    <div id="modal-admin" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in">
+            <h3 class="text-lg font-black text-navy-900 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-user-shield text-amber-500"></i> دخول لوحة المدير
+            </h3>
+            <p class="text-xs text-slate-500 mb-4">أدخل الرقم السري الخاص بالإدارة (أول مرة: 1234، وغيّره من لوحة المدير).</p>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <input id="admin-pin-input" type="password" required placeholder="الرقم السري" class="w-full p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-center text-lg tracking-widest">
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold">دخول</button>
+                    <button type="button" onclick="closeModal('modal-admin')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div id="modal-confirm" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center fade-in">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-lg font-black text-navy-900 mb-1">تأكيد حذف السجل</h3>
+            <p class="text-sm text-slate-500 mb-5">هل أنت متأكد من حذف هذا السجل نهائياً؟</p>
+            <div class="flex gap-2">
+                <button id="btn-confirm-delete" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">نعم، احذف</button>
+                <button onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic with Firebase Real-Time Sync -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Setup ---
+        const appId = 'alumital-workshop';
+        // ============ الصق هنا إعدادات Firebase بتاعتك (Project settings > Your apps > Web app) ============
+        const firebaseConfig = {
+            apiKey: "ضع-هنا",
+            authDomain: "YOUR_PROJECT.firebaseapp.com",
+            projectId: "YOUR_PROJECT",
+            storageBucket: "YOUR_PROJECT.appspot.com",
+            messagingSenderId: "000000000000",
+            appId: "1:000000000000:web:xxxxxxxx"
+        };
+        // =====================================================================================
+        const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+        const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        let adminUnlocked = false;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // --- State Management ---
+        const DEFAULT_PIN = "1234";
+
+        let state = {
+            workers: [],
+            logs: [], // All attendance logs synced from Firestore
+            currentWorkerId: null,
+            pendingDeleteLogId: null
+        };
+
+        // Helper: Update Cloud Sync Badge
+        function setSyncStatus(status, text) {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-text');
+            if (!dot || !label) return;
+            label.textContent = text;
+            if (status === 'online') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+            } else if (status === 'syncing') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+            }
+        }
+
+        // Helper: YYYY-MM-DD with day offset
+        function getCurrentDateOffset(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Helper: YYYY-MM
+        function getCurrentMonthStr() {
+            const d = new Date();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            return `${d.getFullYear()}-${m}`;
+        }
+
+        // Helper: Format Time HH:MM from Date
+        function formatTimeHHMM(date) {
+            return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+        }
+
+        // --- Initialize App & Firebase Auth ---
+        async function initApp() {
+            const currentMonth = getCurrentMonthStr();
+            const monthFilterEl = document.getElementById('month-filter');
+            const adminMonthFilterEl = document.getElementById('admin-month-filter');
+            const manDateEl = document.getElementById('man-date');
+
+            if (monthFilterEl) monthFilterEl.value = currentMonth;
+            if (adminMonthFilterEl) adminMonthFilterEl.value = currentMonth;
+            if (manDateEl) manDateEl.value = getCurrentDateOffset(0);
+
+            startLiveClock();
+
+            if (!firebaseConfig || firebaseConfig.apiKey.startsWith("ضع")) {
+                setSyncStatus('offline', 'وضع بدون إنترنت');
+                showToast('لازم تلصق إعدادات Firebase في الملف الأول.', 'error');
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                await signInAnonymously(auth);
+                currentUser = auth.currentUser;
+                setSyncStatus('online', 'متصل ومُزامَن');
+                startRealtimeListeners();
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                setSyncStatus('offline', 'خطأ في الاتصال');
+                showToast('تعذر الاتصال بقاعدة البيانات السحابية.', 'error');
+            }
+        }
+
+        // --- Real-time Listeners ---
+        function startRealtimeListeners() {
+            if (!currentUser) return;
+
+            const workersCol = collection(db, 'artifacts', appId, 'public', 'data', 'workers');
+            const logsCol = collection(db, 'artifacts', appId, 'public', 'data', 'attendance_logs');
+
+            onSnapshot(workersCol, (snapshot) => {
+                const prevIn = Object.fromEntries(state.workers.map(w => [w.id, w.activeCheckIn || null]));
+                const firstLoad = state.workers.length === 0 && !state.loaded;
+                state.workers = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                state.loaded = true;
+                if (adminUnlocked && !firstLoad) state.workers.forEach(w => { if (w.activeCheckIn && !prevIn[w.id] && w.id !== state.currentWorkerId) showToast(w.name + ' سجّل حضور الآن', 'info'); });
+                populateWorkerSelect();
+                if (state.currentWorkerId && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                    renderDashboard();
+                }
+                if (!document.getElementById('view-admin').classList.contains('hidden')) {
+                    renderAdminDashboard();
+                }
+                setSyncStatus('online', 'متصل ومُزامَن');
+            }, (error) => {
+                console.error("Workers sync error:", error);
+                setSyncStatus('offline', 'انقطع الاتصال');
+            });
+
+            onSnapshot(logsCol, (snapshot) => {
+                state.logs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (state.currentWorkerId && !document.getElementById('view-dashboard').classList.contains('hidden')) {
+                    renderDashboard();
+                }
+                if (!document.getElementById('view-admin').classList.contains('hidden')) {
+                    renderAdminDashboard();
+                }
+            }, (error) => {
+                console.error("Logs sync error:", error);
+            });
+        }
+
+        window.onload = initApp;
+
+        // --- Live Clock ---
+        function startLiveClock() {
+            function update() {
+                const now = new Date();
+                const clockEl = document.getElementById('live-clock');
+                const dateEl = document.getElementById('live-date');
+                if (clockEl) {
+                    clockEl.textContent = now.toLocaleTimeString('en-GB', { hour12: false });
+                }
+                if (dateEl) {
+                    dateEl.textContent = now.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                }
+            }
+            update();
+            setInterval(update, 1000);
+        }
+
+        // --- Toast Notifications ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-navy-900 text-white border border-amber-400'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-bold pointer-events-auto fade-in`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-lg"></i><span></span>`;
+            toast.lastChild.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- Auth UI ---
+        function switchAuthTab(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+            document.getElementById('form-register').classList.toggle('hidden', isLogin);
+            
+            document.getElementById('tab-login').className = isLogin
+                ? 'py-4 font-bold text-sm sm:text-base transition border-b-2 border-amber-500 text-navy-900 bg-white'
+                : 'py-4 font-bold text-sm sm:text-base transition border-b-2 border-transparent text-slate-500 hover:text-navy-900';
+            
+            document.getElementById('tab-register').className = !isLogin
+                ? 'py-4 font-bold text-sm sm:text-base transition border-b-2 border-amber-500 text-navy-900 bg-white'
+                : 'py-4 font-bold text-sm sm:text-base transition border-b-2 border-transparent text-slate-500 hover:text-navy-900';
+        }
+
+        function populateWorkerSelect() {
+            const select = document.getElementById('login-worker-select');
+            const hint = document.getElementById('empty-workers-hint');
+            const prevVal = select.value;
+            select.innerHTML = '<option value="">-- اختر اسمك من القائمة --</option>';
+            
+            if (state.workers.length === 0) {
+                hint.classList.remove('hidden');
+            } else {
+                hint.classList.add('hidden');
+                state.workers.forEach(w => {
+                    const opt = document.createElement('option');
+                    opt.value = w.id;
+                    opt.textContent = w.name;
+                    select.appendChild(opt);
+                });
+                if (prevVal) select.value = prevVal;
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast('جاري الاتصال بالسحابة، يرجى الانتظار لحظة...', 'info');
+                return;
+            }
+
+            const name = document.getElementById('reg-name').value.trim();
+            const password = await sha(document.getElementById('reg-password').value);
+            const dailyWage = parseFloat(document.getElementById('reg-wage').value);
+            const standardHours = parseFloat(document.getElementById('reg-hours').value);
+            const newId = 'w_' + Date.now();
+
+            const newWorkerData = {
+                name,
+                password,
+                dailyWage,
+                standardHours,
+                activeCheckIn: null,
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                setSyncStatus('syncing', 'جاري الحفظ...');
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workers', newId), newWorkerData);
+                e.target.reset();
+                state.currentWorkerId = newId;
+                showToast(`أهلاً بيك يا ${name}! تم حفظ حسابك أونلاين بنجاح.`, 'success');
+                showDashboard();
+            } catch (err) {
+                console.error("Register error:", err);
+                showToast('حدث خطأ أثناء حفظ الحساب، حاول تاني.', 'error');
+                setSyncStatus('offline', 'خطأ في الحفظ');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const workerId = document.getElementById('login-worker-select').value;
+            const password = document.getElementById('login-password').value;
+
+            const worker = state.workers.find(w => w.id === workerId);
+            if (!worker) {
+                showToast('من فضلك اختر اسمك الأول.', 'error');
+                return;
+            }
+            const hp = await sha(password);
+            if (worker.password !== hp && worker.password !== password) {
+                showToast('الرقم السري غلط، حاول تاني.', 'error');
+                return;
+            }
+
+            state.currentWorkerId = worker.id;
+            document.getElementById('login-password').value = '';
+            showToast(`نورت الورشة يا ${worker.name}!`, 'success');
+            showDashboard();
+        }
+
+        function logout() {
+            adminUnlocked = false;
+            state.currentWorkerId = null;
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+            document.getElementById('view-auth').classList.remove('hidden');
+            document.getElementById('btn-logout').classList.add('hidden');
+            populateWorkerSelect();
+        }
+
+        function getCurrentWorker() {
+            return state.workers.find(w => w.id === state.currentWorkerId);
+        }
+
+        // --- Dashboard ---
+        function showDashboard() {
+            document.getElementById('view-auth').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+            document.getElementById('view-dashboard').classList.remove('hidden');
+            document.getElementById('btn-logout').classList.remove('hidden');
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const worker = getCurrentWorker();
+            if (!worker) return;
+
+            document.getElementById('dash-worker-name').textContent = worker.name;
+            
+            const badge = document.getElementById('status-badge');
+            const btnIn = document.getElementById('btn-checkin');
+            const btnOut = document.getElementById('btn-checkout');
+            const inHint = document.getElementById('checkin-hint');
+            const outHint = document.getElementById('checkout-hint');
+
+            if (worker.activeCheckIn) {
+                const start = new Date(worker.activeCheckIn);
+                const startTime = formatTimeHHMM(start);
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-2 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span> حاضر الآن — سجلت دخول الساعة ${startTime}`;
+                btnIn.disabled = true;
+                btnOut.disabled = false;
+                inHint.textContent = `أنت مسجل حضور بالفعل (${startTime})`;
+                outHint.textContent = 'اضغط الآن لتسجيل الانصراف وحساب الساعات';
+            } else {
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-2 bg-slate-700 text-slate-300 border border-slate-600';
+                badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> غير مسجل حضور الآن`;
+                btnIn.disabled = false;
+                btnOut.disabled = true;
+                inHint.textContent = 'اضغط أول ما توصل الورشة';
+                outHint.textContent = 'سجل حضور الأول عشان تقدر تنصرف';
+            }
+
+            const monthFilter = document.getElementById('month-filter').value;
+            const monthLogs = state.logs
+                .filter(l => l.workerId === worker.id && l.date.startsWith(monthFilter))
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            let totalHours = 0;
+            monthLogs.forEach(l => totalHours += Number(l.hours || 0));
+            const totalDays = totalHours / worker.standardHours;
+            const totalSalary = totalDays * worker.dailyWage;
+
+            document.getElementById('sum-hours').textContent = totalHours.toFixed(2).replace(/\.00$/, '');
+            document.getElementById('sum-days').textContent = totalDays.toFixed(2).replace(/\.00$/, '');
+            document.getElementById('sum-days-sub').textContent = `محسوبة على ${worker.standardHours} س/يوم`;
+            document.getElementById('sum-salary').textContent = Math.round(totalSalary).toLocaleString('en-US');
+            document.getElementById('sum-wage-sub').textContent = `اليومية: ${worker.dailyWage} ج.م`;
+            document.getElementById('sum-records').textContent = monthLogs.length;
+
+            document.getElementById('print-worker-name').textContent = worker.name;
+            document.getElementById('print-month-label').textContent = monthFilter;
+            document.getElementById('print-wage').textContent = worker.dailyWage;
+            document.getElementById('print-std-hours').textContent = worker.standardHours;
+
+            const tbody = document.getElementById('attendance-tbody');
+            const emptyMsg = document.getElementById('empty-logs-msg');
+            tbody.innerHTML = '';
+
+            if (monthLogs.length === 0) {
+                emptyMsg.classList.remove('hidden');
+            } else {
+                emptyMsg.classList.add('hidden');
+                monthLogs.forEach(log => {
+                    const dayEq = log.hours / worker.standardHours;
+                    const earned = dayEq * worker.dailyWage;
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition';
+                    tr.innerHTML = `
+                        <td class="p-3 sm:p-4 font-bold text-navy-900 whitespace-nowrap">${log.date}</td>
+                        <td class="p-3 sm:p-4 text-emerald-700 font-semibold whitespace-nowrap">${log.checkIn}</td>
+                        <td class="p-3 sm:p-4 text-rose-700 font-semibold whitespace-nowrap">${log.checkOut}</td>
+                        <td class="p-3 sm:p-4 font-bold text-blue-700 whitespace-nowrap">${Number(log.hours).toFixed(2).replace(/\.00$/, '')} س</td>
+                        <td class="p-3 sm:p-4 font-bold text-amber-600 whitespace-nowrap">${dayEq.toFixed(2)} يوم</td>
+                        <td class="p-3 sm:p-4 font-extrabold text-emerald-700 whitespace-nowrap">${Math.round(earned)} ج.م</td>
+                        <td class="p-3 sm:p-4 text-center no-print">
+                            <button onclick="askDeleteLog('${log.id}')" class="p-2 rounded-lg text-rose-500 hover:bg-rose-50 transition" title="حذف السجل">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        // --- Check-In / Check-Out Actions ---
+        async function handleCheckIn() {
+            const worker = getCurrentWorker();
+            if (!worker || worker.activeCheckIn || !currentUser) return;
+            
+            const now = new Date();
+            try {
+                setSyncStatus('syncing', 'جاري التسجيل...');
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workers', worker.id), {
+                    activeCheckIn: now.toISOString()
+                });
+                showToast(`تم تسجيل حضورك الساعة ${formatTimeHHMM(now)} أونلاين. بالتوفيق!`, 'success');
+            } catch (err) {
+                console.error("Check-in error:", err);
+                showToast('فشل تسجيل الحضور، تأكد من الإنترنت.', 'error');
+            }
+        }
+
+        async function handleCheckOut() {
+            const worker = getCurrentWorker();
+            if (!worker || !worker.activeCheckIn || !currentUser) return;
+
+            const start = new Date(worker.activeCheckIn);
+            const end = new Date();
+            
+            let diffHours = (end - start) / (1000 * 60 * 60);
+            if (diffHours < 0.01) diffHours = 0.01; 
+
+            const logId = 'l_' + Date.now();
+            const logData = {
+                workerId: worker.id,
+                date: start.toISOString().split('T')[0],
+                checkIn: formatTimeHHMM(start),
+                checkOut: formatTimeHHMM(end),
+                hours: Number(diffHours.toFixed(2)),
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                setSyncStatus('syncing', 'جاري التسجيل...');
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_logs', logId), logData);
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workers', worker.id), {
+                    activeCheckIn: null
+                });
+                showToast(`يعطيك العافية! تم تسجيل الانصراف وحساب ${logData.hours} ساعة أونلاين.`, 'info');
+            } catch (err) {
+                console.error("Check-out error:", err);
+                showToast('فشل تسجيل الانصراف، تأكد من الإنترنت.', 'error');
+            }
+        }
+
+        // --- Modals ---
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openSettingsModal() {
+            const worker = getCurrentWorker();
+            if (!worker) return;
+            document.getElementById('set-wage').value = worker.dailyWage;
+            document.getElementById('set-hours').value = worker.standardHours;
+            document.getElementById('modal-settings').classList.remove('hidden');
+        }
+
+        async function saveWorkerSettings(e) {
+            e.preventDefault();
+            const worker = getCurrentWorker();
+            if (!worker || !currentUser) return;
+            const dailyWage = parseFloat(document.getElementById('set-wage').value);
+            const standardHours = parseFloat(document.getElementById('set-hours').value);
+
+            try {
+                setSyncStatus('syncing', 'جاري الحفظ...');
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'workers', worker.id), {
+                    dailyWage,
+                    standardHours
+                });
+                closeModal('modal-settings');
+                showToast('تم تحديث اليومية وعدد الساعات أونلاين.', 'success');
+            } catch (err) {
+                console.error("Settings update error:", err);
+                showToast('حدث خطأ أثناء التحديث.', 'error');
+            }
+        }
+
+        function openManualEntryModal() {
+            document.getElementById('modal-manual').classList.remove('hidden');
+        }
+
+        async function saveManualEntry(e) {
+            e.preventDefault();
+            const worker = getCurrentWorker();
+            if (!worker || !currentUser) return;
+
+            const date = document.getElementById('man-date').value;
+            const checkIn = document.getElementById('man-in').value;
+            const checkOut = document.getElementById('man-out').value;
+
+            const [inH, inM] = checkIn.split(':').map(Number);
+            const [outH, outM] = checkOut.split(':').map(Number);
+            
+            let startMins = inH * 60 + inM;
+            let endMins = outH * 60 + outM;
+            if (endMins < startMins) endMins += 24 * 60;
+            
+            const hours = Number(((endMins - startMins) / 60).toFixed(2));
+            const logId = 'l_' + Date.now();
+
+            try {
+                setSyncStatus('syncing', 'جاري الإضافة...');
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_logs', logId), {
+                    workerId: worker.id,
+                    date,
+                    checkIn,
+                    checkOut,
+                    hours,
+                    createdAt: new Date().toISOString()
+                });
+                closeModal('modal-manual');
+                showToast(`تم إضافة يوم ${date} (${hours} ساعة) للسجل السحابي.`, 'success');
+            } catch (err) {
+                console.error("Manual log error:", err);
+                showToast('حدث خطأ أثناء إضافة السجل.', 'error');
+            }
+        }
+
+        function askDeleteLog(logId) {
+            state.pendingDeleteLogId = logId;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+            document.getElementById('btn-confirm-delete').onclick = confirmDeleteLog;
+        }
+
+        async function confirmDeleteLog() {
+            if (state.pendingDeleteLogId && currentUser) {
+                try {
+                    setSyncStatus('syncing', 'جاري الحذف...');
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_logs', state.pendingDeleteLogId));
+                    showToast('تم حذف السجل من السحابة.', 'info');
+                } catch (err) {
+                    console.error("Delete log error:", err);
+                    showToast('حدث خطأ أثناء الحذف.', 'error');
+                }
+            }
+            state.pendingDeleteLogId = null;
+            closeModal('modal-confirm');
+        }
+
+        function printReport() {
+            window.print();
+        }
+
+        // --- Admin Panel ---
+        function openAdminModal() {
+            document.getElementById('admin-pin-input').value = '';
+            document.getElementById('modal-admin').classList.remove('hidden');
+        }
+
+        const cfgRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'config', 'admin');
+        async function getPinHash() {
+            const c = await getDoc(cfgRef());
+            return c.exists() ? c.data().pinHash : await sha(DEFAULT_PIN);
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            if (!db) { showToast('جاري الاتصال بالسحابة...', 'info'); return; }
+            let stored;
+            try { stored = await getPinHash(); } catch (err) { showToast('تعذر قراءة إعدادات المدير.', 'error'); return; }
+            if (await sha(document.getElementById('admin-pin-input').value) !== stored) {
+                showToast('الرقم السري للمدير غير صحيح.', 'error');
+                return;
+            }
+            adminUnlocked = true;
+            closeModal('modal-admin');
+            document.getElementById('view-auth').classList.add('hidden');
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-admin').classList.remove('hidden');
+            document.getElementById('btn-logout').classList.remove('hidden');
+            renderAdminDashboard();
+        }
+
+        async function changeAdminPin(e) {
+            e.preventDefault();
+            if (!adminUnlocked) return;
+            const o = document.getElementById('pin-old').value, n = document.getElementById('pin-new').value, n2 = document.getElementById('pin-new2').value;
+            if (await sha(o) !== await getPinHash()) { showToast('الرقم الحالي غلط.', 'error'); return; }
+            if (n !== n2) { showToast('الرقمين الجداد مش متطابقين.', 'error'); return; }
+            try {
+                await setDoc(cfgRef(), { pinHash: await sha(n), changedAt: new Date().toISOString() });
+                e.target.reset();
+                showToast('تم تغيير الرقم السري للمدير.', 'success');
+            } catch (err) { showToast('حدث خطأ أثناء الحفظ.', 'error'); }
+        }
+
+        function closeAdminView() {
+            adminUnlocked = false;
+            document.getElementById('view-admin').classList.add('hidden');
+            if (state.currentWorkerId) {
+                showDashboard();
+            } else {
+                document.getElementById('view-auth').classList.remove('hidden');
+                document.getElementById('btn-logout').classList.add('hidden');
+            }
+        }
+
+        function renderAdminDashboard() {
+            const m = document.getElementById('admin-month-filter').value, today = getCurrentDateOffset(0);
+            const tbody = document.getElementById('admin-tbody');
+            tbody.innerHTML = '';
+            let total = 0; const feed = [];
+            state.workers.forEach(w => {
+                const mine = state.logs.filter(l => l.workerId === w.id);
+                const hours = mine.filter(l => l.date.startsWith(m)).reduce((a, l) => a + Number(l.hours || 0), 0);
+                const days = hours / w.standardHours, salary = days * w.dailyWage;
+                total += salary;
+                mine.filter(l => l.date === today).forEach(l => feed.push({ t: l.checkOut, c: 'text-rose-700', text: esc(w.name) + ' — انصرف الساعة ' + esc(l.checkOut) + ' (دخل ' + esc(l.checkIn) + '، ' + Number(l.hours).toFixed(2) + ' س)' }));
+                if (w.activeCheckIn) { const t = formatTimeHHMM(new Date(w.activeCheckIn)); feed.push({ t, c: 'text-emerald-700', text: esc(w.name) + ' — حاضر الآن منذ ' + t }); }
+                const st = w.activeCheckIn ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">حاضر الآن</span>' : '<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-bold">غير متواجد</span>';
+                const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `<td class="p-4 font-extrabold text-navy-900">${esc(w.name)}</td><td class="p-4">${st}</td><td class="p-4 font-semibold">${w.dailyWage} ج.م</td><td class="p-4 font-semibold">${w.standardHours} س</td><td class="p-4 font-bold text-blue-700">${hours.toFixed(2).replace(/\.00$/, '')} س</td><td class="p-4 font-bold text-amber-600">${days.toFixed(2)} يوم</td><td class="p-4 font-extrabold text-emerald-700">${Math.round(salary).toLocaleString('en-US')} ج.م</td>`;
+                tbody.appendChild(tr);
+            });
+            feed.sort((a, b) => b.t.localeCompare(a.t));
+            document.getElementById('admin-feed').innerHTML = feed.length ? feed.map(f => `<div class="p-3 font-semibold ${f.c}">${f.text}</div>`).join('') : '<div class="p-4 text-slate-400 text-center">لا توجد حركة اليوم بعد.</div>';
+            document.getElementById('admin-total-payroll').textContent = Math.round(total).toLocaleString('en-US');
+        }
+
+        // Expose functions to global scope for inline HTML event handlers
+        window.switchAuthTab = switchAuthTab;
+        window.handleLogin = handleLogin;
+        window.handleRegister = handleRegister;
+        window.logout = logout;
+        window.renderDashboard = renderDashboard;
+        window.handleCheckIn = handleCheckIn;
+        window.handleCheckOut = handleCheckOut;
+        window.closeModal = closeModal;
+        window.openSettingsModal = openSettingsModal;
+        window.saveWorkerSettings = saveWorkerSettings;
+        window.openManualEntryModal = openManualEntryModal;
+        window.saveManualEntry = saveManualEntry;
+        window.askDeleteLog = askDeleteLog;
+        window.printReport = printReport;
+        window.openAdminModal = openAdminModal;
+        window.handleAdminLogin = handleAdminLogin;
+        window.changeAdminPin = changeAdminPin;
+        window.closeAdminView = closeAdminView;
+        window.renderAdminDashboard = renderAdminDashboard;
+    </script>
+</body>
+</html>
